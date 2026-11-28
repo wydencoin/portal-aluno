@@ -1,195 +1,84 @@
-
 import { useState } from "react";
-import "./MeusResgates.css";
+import { Abas, Aviso, CabecalhoPagina, Cartao, Carregando, ErroCarga, Selo, type TomSelo } from "../components/ui";
+import { Voucher } from "../components/dominio/Voucher";
+import { useSaldo } from "../contexts/saldo";
+import { useCarregar } from "../hooks/useCarregar";
+import { formatarData, formatarWc } from "../lib/formatar";
+import { cancelarResgate, listarMeusResgates } from "../services/aluno";
+import type { Resgate, StatusResgate } from "../types/dominio";
 
-type Status = "ativo" | "utilizado" | "cancelado";
-
-type Resgate = {
-  id: number;
-  nome: string;
-  categoria: string;
-  codigo: string;
-  data: string;
-  validade: string;
-  status: Status;
+type Aba = "ativos" | "usados" | "encerrados";
+const statusPorAba: Record<Aba, StatusResgate[]> = { ativos: ["RESGATADO"], usados: ["UTILIZADO"], encerrados: ["CANCELADO", "EXPIRADO"] };
+const selo: Record<StatusResgate, { texto: string; tom: TomSelo }> = {
+  RESGATADO: { texto: "Ativo", tom: "sucesso" },
+  UTILIZADO: { texto: "Utilizado", tom: "info" },
+  CANCELADO: { texto: "Cancelado", tom: "neutro" },
+  EXPIRADO: { texto: "Expirado", tom: "alerta" },
 };
 
-const resgatesIniciais: Resgate[] = [
-  {
-    id: 1,
-    nome: "Voucher 20% na cantina",
-    categoria: "Alimentação",
-    codigo: "WC-2026-8F2K",
-    data: "13/11/2026",
-    validade: "30/11/2026",
-    status: "ativo",
-  },
-  {
-    id: 2,
-    nome: "Desconto no cinema",
-    categoria: "Entretenimento",
-    codigo: "WC-2026-9X4M",
-    data: "10/11/2026",
-    validade: "10/12/2026",
-    status: "utilizado",
-  },
-  {
-    id: 3,
-    nome: "Mentoria de 1 hora",
-    categoria: "Educação",
-    codigo: "WC-2026-3A7P",
-    data: "05/11/2026",
-    validade: "20/11/2026",
-    status: "cancelado",
-  },
-];
+function LinhaHistorico({ r }: { r: Resgate }) {
+  const quando = r.status === "UTILIZADO" ? `usado em ${formatarData(r.atualizadoEm)}` : r.status === "CANCELADO" ? `cancelado em ${formatarData(r.atualizadoEm)}` : `expirou em ${formatarData(r.expiraEm)}`;
+  const obs = r.status === "UTILIZADO" ? `Confirmado por ${r.confirmadoPor ?? "—"}` : `${formatarWc(r.valorWc)} devolvidos ao saldo`;
+  return (
+    <div className="linha linha--entre" style={{ padding: "14px 20px", borderTop: "1px solid var(--cor-linha)" }}>
+      <div className="pilha" style={{ gap: 2, flex: "1 1 260px" }}>
+        <b>{r.beneficioNome}</b>
+        <span className="texto-xs texto-suave">{r.codigoVoucher} · {quando}</span>
+        <span className="texto-xs texto-suave">{obs}</span>
+      </div>
+      <Selo tom={selo[r.status].tom}>{selo[r.status].texto}</Selo>
+    </div>
+  );
+}
 
+/** Vouchers com código/QR, status e cancelamento. */
 export default function MeusResgates() {
-  const [resgates, setResgates] = useState(resgatesIniciais);
-  const [filtro, setFiltro] = useState<Status | "todos">("todos");
+  const { recarregarSaldo } = useSaldo();
+  const { dados, carregando, erro, recarregar } = useCarregar(listarMeusResgates);
+  const [aba, setAba] = useState<Aba>("ativos");
+  const [erroCancelar, setErroCancelar] = useState<string | null>(null);
 
-  const resgatesFiltrados = resgates.filter((resgate) => {
-    return filtro === "todos" || resgate.status === filtro;
-  });
+  const conta = (a: Aba) => dados?.filter((r) => statusPorAba[a].includes(r.status)).length ?? 0;
+  const lista = dados?.filter((r) => statusPorAba[aba].includes(r.status)) ?? [];
 
-  function cancelarResgate(id: number) {
-    const confirmar = window.confirm(
-      "Tem certeza que deseja cancelar este resgate?"
-    );
-
-    if (!confirmar) return;
-
-    setResgates((anteriores) =>
-      anteriores.map((resgate) =>
-        resgate.id === id
-          ? { ...resgate, status: "cancelado" }
-          : resgate
-      )
-    );
-  }
-
-  function nomeStatus(status: Status) {
-    if (status === "ativo") return "Ativo";
-    if (status === "utilizado") return "Utilizado";
-    return "Cancelado";
+  async function cancelar(id: number) {
+    setErroCancelar(null);
+    try {
+      await cancelarResgate(id);
+      recarregar();
+      recarregarSaldo();
+    } catch (e) {
+      setErroCancelar((e as Error).message);
+    }
   }
 
   return (
-    <section className="resgates-page">
-      <header className="resgates-header">
-        <div>
-          <span className="resgates-etiqueta">MINHA CARTEIRA</span>
-          <h1>Meus resgates</h1>
-          <p>Acompanhe seus benefícios e vouchers.</p>
-        </div>
-
-        <div className="resgates-contador">
-          <strong>{resgates.filter((r) => r.status === "ativo").length}</strong>
-          <span>resgates ativos</span>
-        </div>
-      </header>
-
-      <div className="resgates-filtros">
-        <button
-          className={filtro === "todos" ? "selecionado" : ""}
-          onClick={() => setFiltro("todos")}
-        >
-          Todos
-        </button>
-
-        <button
-          className={filtro === "ativo" ? "selecionado" : ""}
-          onClick={() => setFiltro("ativo")}
-        >
-          Ativos
-        </button>
-
-        <button
-          className={filtro === "utilizado" ? "selecionado" : ""}
-          onClick={() => setFiltro("utilizado")}
-        >
-          Utilizados
-        </button>
-
-        <button
-          className={filtro === "cancelado" ? "selecionado" : ""}
-          onClick={() => setFiltro("cancelado")}
-        >
-          Cancelados
-        </button>
-      </div>
-
-      <div className="resgates-lista">
-        {resgatesFiltrados.length === 0 ? (
-          <div className="resgates-vazio">
-            <span>🎟️</span>
-            <h2>Nenhum resgate por aqui</h2>
-            <p>Seus vouchers aparecerão nesta área.</p>
-          </div>
-        ) : (
-          resgatesFiltrados.map((resgate) => (
-            <article className="resgate-card" key={resgate.id}>
-              <div className="resgate-conteudo">
-                <div className="resgate-topo">
-                  <span className="resgate-categoria">
-                    {resgate.categoria}
-                  </span>
-
-                  <span className={`resgate-status ${resgate.status}`}>
-                    {nomeStatus(resgate.status)}
-                  </span>
-                </div>
-
-                <h2>{resgate.nome}</h2>
-
-                <div className="resgate-datas">
-                  <p>Resgatado em: <strong>{resgate.data}</strong></p>
-                  <p>Validade: <strong>{resgate.validade}</strong></p>
-                </div>
-
-                {resgate.status === "ativo" && (
-                  <div className="resgate-voucher">
-                    <div>
-                      <span>Código do voucher</span>
-                      <strong>{resgate.codigo}</strong>
-                    </div>
-
-                    <div className="qr-ilustrativo" aria-label="QR Code ilustrativo">
-                      <svg viewBox="0 0 21 21" role="img">
-                        <rect width="21" height="21" fill="white" />
-                        {[
-                          [1,1],[2,1],[3,1],[4,1],[5,1],[1,2],[5,2],
-                          [1,3],[3,3],[5,3],[1,4],[5,4],[1,5],[2,5],
-                          [3,5],[4,5],[5,5],[9,1],[11,1],[13,1],[8,3],
-                          [10,3],[12,3],[14,3],[8,5],[9,6],[11,5],[13,6],
-                          [15,5],[1,9],[3,8],[5,10],[7,8],[9,9],[11,8],
-                          [13,10],[15,8],[17,9],[19,8],[2,12],[4,11],
-                          [6,13],[8,11],[10,13],[12,11],[14,13],[16,11],
-                          [18,13],[1,15],[3,15],[5,15],[1,16],[5,16],
-                          [1,17],[3,17],[5,17],[9,15],[11,15],[13,16],
-                          [15,15],[17,17],[19,15],[9,19],[11,18],[13,19],
-                          [15,18],[18,19]
-                        ].map(([x, y], i) => (
-                          <rect key={i} x={x} y={y} width="1" height="1" fill="#25251f" />
-                        ))}
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {resgate.status === "ativo" && (
-                  <button
-                    className="resgate-cancelar"
-                    onClick={() => cancelarResgate(resgate.id)}
-                  >
-                    Cancelar resgate
-                  </button>
-                )}
-              </div>
-            </article>
-          ))
+    <>
+      <CabecalhoPagina titulo="Meus resgates" descricao="Mostre o código ou o QR code para quem confirma o benefício." />
+      <Abas rotulo="Situação dos vouchers" idPainel="painel-resgates" valor={aba} aoMudar={setAba}
+        abas={[
+          { valor: "ativos", texto: `Ativos (${conta("ativos")})` },
+          { valor: "usados", texto: `Usados (${conta("usados")})` },
+          { valor: "encerrados", texto: `Cancelados e expirados (${conta("encerrados")})` },
+        ]} />
+      <div id="painel-resgates" role="tabpanel" className="pilha">
+        {carregando && <Carregando />}
+        {erro && <ErroCarga erro={erro} tentarDeNovo={recarregar} />}
+        {erroCancelar && <Aviso tom="erro">{erroCancelar}</Aviso>}
+        {aba === "ativos" && dados && (
+          <>
+            {lista.map((r) => <Voucher key={r.id} resgate={r} aoCancelar={cancelar} />)}
+            {lista.length === 0 && <p className="estado">Nenhum voucher ativo. Que tal dar uma olhada no catálogo?</p>}
+            <Aviso>Enquanto um voucher estiver ativo, as moedas ficam reservadas. Se você cancelar ou ele expirar, elas voltam para o seu saldo.</Aviso>
+          </>
+        )}
+        {aba !== "ativos" && dados && (
+          <Cartao semEspaco>
+            {lista.map((r) => <LinhaHistorico key={r.id} r={r} />)}
+            {lista.length === 0 && <p className="estado">Nada por aqui ainda.</p>}
+          </Cartao>
         )}
       </div>
-    </section>
+    </>
   );
 }

@@ -1,136 +1,52 @@
-
 import { useState } from "react";
-import "./Extrato.css";
+import { Cartao, Carregando, ErroCarga, Estatistica, Pilulas, CabecalhoPagina } from "../components/ui";
+import { ItemExtrato } from "../components/dominio/ItemExtrato";
+import { useSaldo } from "../contexts/saldo";
+import { useCarregar } from "../hooks/useCarregar";
+import { formatarWc } from "../lib/formatar";
+import { obterExtrato } from "../services/aluno";
+import { gradeMin } from "../lib/estilo";
 
-const movimentacoes = [
-  {
-    titulo: "Você teve 100% de presença nas últimas 2 semanas",
-    categoria: "Presença",
-    data: "15/11",
-    valor: "+40 WC",
-    tipo: "ganho",
-  },
-  {
-    titulo: "Você acessou o ambiente virtual",
-    categoria: "Ambiente virtual",
-    data: "15/11",
-    valor: "+20 WC",
-    tipo: "ganho",
-  },
-  {
-    titulo: "Você acessou o SIA",
-    categoria: "Acesso ao SIA",
-    data: "15/11",
-    valor: "+20 WC",
-    tipo: "ganho",
-  },
-  {
-    titulo: "Voucher de 20% na cantina",
-    categoria: "Resgate",
-    data: "13/11",
-    valor: "−100 WC",
-    tipo: "resgate",
-  },
-];
+type Filtro = "tudo" | "ganhos" | "resgates";
+const nomeMes = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
 
+/** Emissões com o motivo em linguagem de aluno e resgates. */
 export default function Extrato() {
-  const [filtro, setFiltro] = useState("todos");
+  const { saldo } = useSaldo();
+  const { dados, carregando, erro, recarregar } = useCarregar(obterExtrato);
+  const [filtro, setFiltro] = useState<Filtro>("tudo");
 
-  const movimentacoesFiltradas = movimentacoes.filter((item) => {
-    if (filtro === "todos") return true;
-    return item.tipo === filtro;
+  const agora = new Date();
+  const doMes = dados?.filter((m) => {
+    const d = new Date(m.data);
+    return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear();
   });
+  const ganhosMes = doMes?.filter((m) => m.valor > 0).reduce((s, m) => s + m.valor, 0);
+  const resgatesMes = doMes?.filter((m) => m.valor < 0).reduce((s, m) => s + m.valor, 0);
+  const lista = dados?.filter((m) => filtro === "tudo" || (filtro === "ganhos" ? m.valor > 0 : m.valor < 0));
 
   return (
-    <section className="extrato-page">
-      <header className="extrato-header">
-        <div>
-          <span className="extrato-identificacao">WYDENCOIN / FINANCEIRO</span>
-          <h1>Meu extrato</h1>
-          <p>Acompanhe suas moedas e todas as suas movimentações.</p>
-        </div>
-      </header>
-
-      <div className="extrato-resumo">
-        <article className="extrato-saldo">
-          <span>Saldo disponível</span>
-          <h2>460 WC</h2>
-          <p>Disponível para novos resgates</p>
-        </article>
-
-        <article>
-          <span>Moedas reservadas</span>
-          <h2>300 WC</h2>
-          <p>Em vouchers aguardando uso</p>
-        </article>
-
-        <article>
-          <span>Ganhos em novembro</span>
-          <h2>+80 WC</h2>
-          <p>Moedas recebidas no mês</p>
-        </article>
-
-        <article>
-          <span>Resgates em novembro</span>
-          <h2>−300 WC</h2>
-          <p>Moedas utilizadas no mês</p>
-        </article>
+    <>
+      <CabecalhoPagina titulo="Extrato" descricao="Cada moeda que entra mostra o motivo. Cada resgate mostra o benefício. Tudo fica registrado na blockchain." />
+      <div className="grade" style={gradeMin(200)}>
+        <Estatistica rotulo="Disponível" valor={saldo ? formatarWc(saldo.disponivel) : "…"} />
+        <Estatistica rotulo="Reservado" valor={saldo ? formatarWc(saldo.reservado) : "…"} />
+        <Estatistica rotulo={`Ganho em ${nomeMes}`} valor={ganhosMes === undefined ? "…" : formatarWc(ganhosMes, true)} corValor="var(--cor-sucesso)" />
+        <Estatistica rotulo={`Resgatado em ${nomeMes}`} valor={resgatesMes === undefined ? "…" : formatarWc(resgatesMes)} corValor="var(--cor-erro)" />
       </div>
-
-      <div className="extrato-historico">
-        <div className="extrato-titulo">
-          <div>
-            <h2>Histórico de movimentações</h2>
-            <p>Confira os detalhes de cada movimentação.</p>
-          </div>
+      <Cartao semEspaco>
+        <div className="cartao__topo">
+          <h2>Movimentações</h2>
+          <Pilulas rotulo="Filtrar movimentações" valor={filtro} aoMudar={setFiltro}
+            opcoes={[{ valor: "tudo", texto: "Tudo" }, { valor: "ganhos", texto: "Ganhos" }, { valor: "resgates", texto: "Resgates" }]} />
         </div>
-
-        <div className="extrato-filtros">
-          <button
-            className={filtro === "todos" ? "selecionado" : ""}
-            onClick={() => setFiltro("todos")}
-          >
-            Tudo
-          </button>
-
-          <button
-            className={filtro === "ganho" ? "selecionado" : ""}
-            onClick={() => setFiltro("ganho")}
-          >
-            Ganhos
-          </button>
-
-          <button
-            className={filtro === "resgate" ? "selecionado" : ""}
-            onClick={() => setFiltro("resgate")}
-          >
-            Resgates
-          </button>
+        {carregando && <div className="cartao__rodape"><Carregando /></div>}
+        {erro && <div className="cartao__rodape"><ErroCarga erro={erro} tentarDeNovo={recarregar} /></div>}
+        <div aria-live="polite">
+          {lista?.map((m) => <ItemExtrato key={m.id} movimento={m} />)}
         </div>
-
-        <div className="extrato-lista">
-          {movimentacoesFiltradas.map((item, index) => (
-            <article className="extrato-item" key={index}>
-              <div className="extrato-icone">
-                {item.tipo === "ganho" ? "↗" : "↙"}
-              </div>
-
-              <div className="extrato-descricao">
-                <h3>{item.titulo}</h3>
-                <p>{item.data} · {item.categoria}</p>
-              </div>
-
-              <strong className={item.tipo === "ganho" ? "ganho" : "resgate"}>
-                {item.valor}
-              </strong>
-            </article>
-          ))}
-
-          {movimentacoesFiltradas.length === 0 && (
-            <p className="extrato-vazio">Nenhuma movimentação encontrada.</p>
-          )}
-        </div>
-      </div>
-    </section>
+        {lista?.length === 0 && <p className="estado">Nenhuma movimentação neste filtro.</p>}
+      </Cartao>
+    </>
   );
 }

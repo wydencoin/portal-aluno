@@ -1,129 +1,93 @@
+import { CabecalhoPagina, Cartao, Carregando, ErroCarga, Icone, Selo, ValorWc, type NomeIcone } from "../components/ui";
+import { textoComoGanhar } from "../conteudo/textosRegras";
+import { useCarregar } from "../hooks/useCarregar";
+import { formatarData } from "../lib/formatar";
+import { listarAcoesEsg, listarRegras } from "../services/aluno";
+import type { Frequencia, Regra } from "../types/dominio";
+import { gradeMin } from "../lib/estilo";
+import "./paginas.css";
 
-import "./ComoGanhar.css";
-
-const regrasCiclo = [
-  { titulo: "Acesso ao SIA", descricao: "Acesse o sistema acadêmico durante o ciclo.", moedas: 20, icone: "📚" },
-  { titulo: "Acesso ao ambiente virtual", descricao: "Entre no ambiente virtual de aprendizagem.", moedas: 20, icone: "💻" },
-  { titulo: "100% de presença", descricao: "Mantenha presença em todas as aulas do período.", moedas: 40, icone: "⭐" },
-  { titulo: "Presença entre 60% e 99%", descricao: "Mantenha uma frequência de pelo menos 60%.", moedas: 20, icone: "📅" },
-  { titulo: "Estudante digital", descricao: "Utilize o ambiente digital de estudos.", moedas: 40, icone: "🌐" },
-  { titulo: "Retorno ao ambiente virtual", descricao: "Volte a acessar após 30 dias sem atividade.", moedas: 50, icone: "🔄" },
-  { titulo: "Melhora na frequência", descricao: "Aumente sua faixa de frequência em relação ao ciclo anterior.", moedas: 20, icone: "📈" },
+const passos = [
+  { titulo: "Você participa", texto: "Acessa o SIA e o ambiente virtual, vai às aulas, faz simulados e ações ESG." },
+  { titulo: "A faculdade envia os dados", texto: "A cada 15 dias a coordenação importa os indicadores." },
+  { titulo: "As moedas são aprovadas", texto: "O motor calcula e um administrador confere antes de emitir." },
+  { titulo: "Ficam registradas", texto: "As moedas entram na sua carteira, registradas em blockchain." },
 ];
 
-const regrasExtras = [
-  { titulo: "Simulado completo", descricao: "Conclua todas as etapas do simulado.", moedas: 100 },
-  { titulo: "Simulado parcial", descricao: "Conclua parte das atividades do simulado.", moedas: 50 },
+const grupos: { freq: Frequencia; icone: NomeIcone; titulo: string; sub: string }[] = [
+  { freq: "CICLO", icone: "relogio", titulo: "A cada ciclo de 15 dias", sub: "Calculado automaticamente com os dados da faculdade." },
+  { freq: "EVENTO", icone: "arquivo", titulo: "A cada simulado", sub: "Vale para o simulado online e para os presenciais." },
+  { freq: "SEMESTRE", icone: "estrela", titulo: "Uma vez por semestre", sub: "Pelo seu CR do período anterior." },
 ];
 
-const regrasCR = [
-  { faixa: "CR igual ou superior a 9,0", moedas: 150 },
-  { faixa: "CR entre 8,0 e 8,99", moedas: 100 },
-  { faixa: "CR entre 7,0 e 7,99", moedas: 50 },
-];
-
-const acoesESG = [
-  { titulo: "Plantio de mudas", data: "22/11 · 9h", descricao: "Participe de uma ação de plantio." },
-  { titulo: "Doação de alimentos", data: "29/11", descricao: "Contribua com uma campanha solidária." },
-  { titulo: "Coleta seletiva", data: "06/12 · 8h", descricao: "Ajude na separação de materiais recicláveis." },
-];
-
-export default function ComoGanhar() {
+function LinhaRegra({ r }: { r: Regra }) {
   return (
-    <section className="como-page">
-      <header className="como-header">
-        <span>WYDENCOIN / RECOMPENSAS</span>
-        <h1>Como ganhar moedas?</h1>
-        <p>Seu engajamento faz a diferença. Participe das atividades e acumule WydenCoins!</p>
-      </header>
+    <div className="linha linha--entre regra-linha">
+      <span>{textoComoGanhar[r.codigo] ?? r.descricao}</span>
+      <ValorWc valor={r.valorWc} />
+    </div>
+  );
+}
 
-      <div className="ciclo-info">
-        <div className="ciclo-icone">🗓️</div>
-        <div>
-          <h2>Recompensas a cada 15 dias</h2>
-          <p>As atividades são avaliadas por ciclo. As moedas são calculadas e emitidas após a validação dos seus registros.</p>
-        </div>
-      </div>
+function TopoGrupo({ icone, titulo, sub }: { icone: NomeIcone; titulo: string; sub: string }) {
+  return (
+    <div className="linha linha--topo" style={{ flexWrap: "nowrap", marginBottom: 8 }}>
+      <span className="icone-caixa"><Icone nome={icone} tamanho={20} /></span>
+      <div className="pilha" style={{ gap: 2 }}><h2 style={{ fontSize: "var(--titulo-sm)" }}>{titulo}</h2><p className="texto-sm texto-suave">{sub}</p></div>
+    </div>
+  );
+}
 
-      <section className="regras-secao">
-        <div className="regras-titulo">
-          <h2>Engajamento acadêmico</h2>
-          <p>Pequenas atitudes que fazem sua carteira crescer.</p>
-        </div>
+/** Regras ativas explicadas para o aluno. */
+export default function ComoGanhar() {
+  const regras = useCarregar(listarRegras);
+  const acoes = useCarregar(listarAcoesEsg);
+  const ativas = regras.dados?.filter((r) => r.ativa) ?? [];
+  const esg = ativas.filter((r) => r.eixo === "ESG");
 
-        <div className="regras-grid">
-          {regrasCiclo.map((regra) => (
-            <article className="regra-card" key={regra.titulo}>
-              <span className="regra-icone">{regra.icone}</span>
-              <h3>{regra.titulo}</h3>
-              <p>{regra.descricao}</p>
-              <strong>+{regra.moedas} WC</strong>
-            </article>
+  return (
+    <>
+      <CabecalhoPagina titulo="Como ganhar WydenCoins" descricao="Você ganha por engajamento acadêmico e por ações socioambientais. Os valores abaixo são os que estão valendo agora." />
+      <Cartao>
+        <h2 style={{ marginBottom: 14 }}>Como funciona</h2>
+        <ol className="grade passos" style={gradeMin(220)}>
+          {passos.map((p, i) => (
+            <li key={p.titulo} className="passo">
+              <span className="linha" style={{ gap: 10, flexWrap: "nowrap" }}><span className="passo__numero" aria-hidden="true">{i + 1}</span><b>{p.titulo}</b></span>
+              <span className="texto-sm texto-suave">{p.texto}</span>
+            </li>
           ))}
-        </div>
-      </section>
-
-      <section className="regras-secao">
-        <div className="regras-titulo">
-          <h2>Desempenho acadêmico</h2>
-          <p>Seu esforço nos estudos também vale recompensas.</p>
-        </div>
-
-        <div className="regras-lista">
-          {regrasExtras.map((regra) => (
-            <article className="regra-linha" key={regra.titulo}>
-              <div>
-                <h3>{regra.titulo}</h3>
-                <p>{regra.descricao}</p>
+        </ol>
+      </Cartao>
+      {regras.carregando && <Carregando />}
+      {regras.erro && <ErroCarga erro={regras.erro} tentarDeNovo={regras.recarregar} />}
+      {regras.dados && (
+        <div className="grade" style={gradeMin(320, { alignItems: "start" })}>
+          {grupos.map((g) => {
+            const lista = ativas.filter((r) => r.eixo === "ACADEMICO" && r.frequencia === g.freq);
+            if (!lista.length) return null;
+            return (
+              <Cartao key={g.freq}>
+                <TopoGrupo icone={g.icone} titulo={g.titulo} sub={g.sub} />
+                {lista.map((r) => <LinhaRegra key={r.codigo} r={r} />)}
+              </Cartao>
+            );
+          })}
+          <Cartao>
+            <TopoGrupo icone="folha" titulo="Ações socioambientais (ESG)" sub="Participe, faça o check-in pelo QR code e ganhe quando a organização validar." />
+            {esg.map((r) => <LinhaRegra key={r.codigo} r={r} />)}
+            <p className="forte texto-sm" style={{ margin: "12px 0 4px" }}>Próximas ações</p>
+            {acoes.carregando && <Carregando linhas={1} />}
+            {acoes.dados?.map((a) => (
+              <div key={a.id} className="linha linha--entre regra-linha">
+                <span className="pilha" style={{ gap: 2 }}><b>{a.nome}</b><span className="texto-xs texto-suave">{formatarData(a.dataAcao)}</span></span>
+                <Selo tom="sucesso">ODS {a.ods.join(" · ")}</Selo>
               </div>
-              <strong>+{regra.moedas} WC</strong>
-            </article>
-          ))}
+            ))}
+            {acoes.dados?.length === 0 && <p className="texto-sm texto-suave">Nenhuma ação agendada no momento.</p>}
+          </Cartao>
         </div>
-      </section>
-
-      <section className="regras-secao">
-        <div className="regras-titulo">
-          <h2>Coeficiente de rendimento (CR)</h2>
-          <p>Uma recompensa pelo seu desempenho ao longo do semestre.</p>
-        </div>
-
-        <div className="regras-lista">
-          {regrasCR.map((regra) => (
-            <article className="regra-linha" key={regra.faixa}>
-              <h3>{regra.faixa}</h3>
-              <strong>+{regra.moedas} WC</strong>
-            </article>
-          ))}
-        </div>
-        <p className="observacao">O CR é considerado uma vez por semestre, conforme validação acadêmica.</p>
-      </section>
-
-      <section className="regras-secao">
-        <div className="regras-titulo">
-          <h2>Faça a diferença com ações ESG 🌱</h2>
-          <p>Participe de iniciativas ambientais e sociais da instituição.</p>
-        </div>
-
-        <article className="esg-destaque">
-          <div>
-            <h3>Ação ESG validada</h3>
-            <p>Participe de uma ação e receba sua recompensa após a validação.</p>
-          </div>
-          <strong>+60 WC</strong>
-        </article>
-
-        <h3 className="proximas-titulo">Próximas ações</h3>
-        <div className="acoes-grid">
-          {acoesESG.map((acao) => (
-            <article className="acao-card" key={acao.titulo}>
-              <span>{acao.data}</span>
-              <h3>{acao.titulo}</h3>
-              <p>{acao.descricao}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </section>
+      )}
+    </>
   );
 }

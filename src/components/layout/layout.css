@@ -1,0 +1,85 @@
+/* Moldura do Portal do Aluno: cabeçalho, menu e área de conteúdo. */
+.pular-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 10;
+  padding: 10px 14px;
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+.pular-link:focus { left: 8px; }
+
+.aluno-topo { background: var(--cor-primaria-escura); color: #fff; }
+.aluno-topo__barra,
+.aluno-menu,
+.aluno-conteudo,
+.aluno-rodape {
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+}
+.aluno-topo__barra {
+  padding: 12px 20px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+.aluno-topo__acoes { display: flex; align-items: center; gap: 10px; }
+.aluno-topo__sair { color: var(--cor-menu-texto); }
+
+.marca { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+.marca__texto { display: flex; flex-direction: column; }
+.marca__nome { font-family: var(--fonte-titulo); font-size: var(--titulo-md); font-weight: 700; line-height: 1.1; }
+.marca__sub { font-size: var(--texto-xs); font-weight: 400; color: var(--cor-menu-subtexto); }
+
+.saldo-pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-moeda-clara);
+  color: var(--cor-moeda-escura);
+  font-weight: 700;
+  text-decoration: none;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2c6b5b;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: var(--texto-md);
+}
+
+.aluno-menu { padding: 8px 12px 10px; display: flex; gap: var(--esp-1); overflow-x: auto; }
+.aluno-menu__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--alvo-toque);
+  padding: 0 14px;
+  border-radius: var(--raio);
+  color: var(--cor-menu-texto);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.aluno-menu__item:hover { background: rgba(255, 255, 255, 0.08); }
+.aluno-menu__item.active { background: var(--cor-menu-ativo); color: #fff; font-weight: 600; }
+
+.aluno-conteudo { padding: 28px 20px 48px; }
+.aluno-rodape { padding: 0 20px 32px; color: var(--cor-texto-suave); font-size: var(--texto-sm); }
+
+@media (max-width: 480px) {
+  .marca__sub { display: none; }
+  .aluno-conteudo { padding: 20px 16px 40px; }
+  h1 { font-size: var(--titulo-lg); }
+}

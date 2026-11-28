@@ -1,181 +1,119 @@
-
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import "./Resgatar.css";
+import { Aviso, Botao, BotaoLink, Cartao, Carregando, ErroCarga, Icone, Selo } from "../components/ui";
+import { nomeConfirmador } from "../conteudo/textosRegras";
+import { useSaldo } from "../contexts/saldo";
+import { useCarregar } from "../hooks/useCarregar";
+import { ErroApi } from "../lib/api";
+import { situacaoEstoque } from "../lib/dominio";
+import { gradeMin } from "../lib/estilo";
+import { formatarData, formatarWc } from "../lib/formatar";
+import { caminhos } from "../routes/caminhos";
+import { obterBeneficio, resgatar } from "../services/aluno";
+import type { Resgate } from "../types/dominio";
+import "./paginas.css";
 
-const beneficios = [
-  {
-    id: "cantina",
-    nome: "Voucher de 20% na cantina",
-    descricao: "Garanta um desconto especial para aproveitar na cantina.",
-    preco: 100,
-    quantidade: 20,
-    validade: "30 dias após a emissão",
-    icone: "☕",
-  },
-  {
-    id: "mentoria",
-    nome: "Mentoria de 1 hora",
-    descricao: "Uma hora de orientação com a coordenação.",
-    preco: 200,
-    quantidade: 10,
-    validade: "Agendamento conforme disponibilidade",
-    icone: "🎓",
-  },
-  {
-    id: "cinema",
-    nome: "Desconto em ingresso de cinema",
-    descricao: "Aproveite um benefício especial para seu lazer.",
-    preco: 250,
-    quantidade: 4,
-    validade: "30 dias após a emissão",
-    icone: "🎬",
-  },
-  {
-    id: "kit",
-    nome: "Kit agenda, caneta e brindes",
-    descricao: "Um kit especial para acompanhar sua rotina acadêmica.",
-    preco: 300,
-    quantidade: 8,
-    validade: "Retirada conforme orientação da instituição",
-    icone: "🎁",
-  },
-  {
-    id: "aws",
-    nome: "AWS Community Day",
-    descricao: "Participe de um evento sobre tecnologia e inovação.",
-    preco: 400,
-    quantidade: 0,
-    validade: "Conforme calendário do evento",
-    icone: "☁️",
-  },
-  {
-    id: "mensalidade",
-    nome: "Desconto na mensalidade",
-    descricao: "Utilize suas moedas para obter desconto na mensalidade.",
-    preco: 800,
-    quantidade: 5,
-    validade: "Conforme regras da instituição",
-    icone: "💚",
-  },
-];
+const CICLO_MEDIO_WC = 80; // SIA + AVA + presença 100% por ciclo (seed)
 
+/** Confirmação do resgate e tratamento de saldo insuficiente. */
 export default function Resgatar() {
   const { id } = useParams();
-  const [confirmado, setConfirmado] = useState(false);
+  const { saldo, recarregarSaldo } = useSaldo();
+  const beneficio = useCarregar(() => obterBeneficio(Number(id)), [id]);
+  const [aceite, setAceite] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [feito, setFeito] = useState<Resgate | null>(null);
 
-  const beneficio = beneficios.find((item) => item.id === id);
+  const b = beneficio.dados;
 
-  const saldo = 460;
-  const saldoRestante = beneficio ? saldo - beneficio.preco : saldo;
-
-  if (!beneficio) {
-    return (
-      <section className="resgatar-page">
-        <h1>Benefício não encontrado</h1>
-        <p>Não conseguimos localizar esse benefício.</p>
-        <Link to="/catalogo" className="voltar-catalogo">
-          Voltar ao catálogo
-        </Link>
-      </section>
-    );
+  async function confirmar() {
+    if (!b) return;
+    setEnviando(true);
+    setErro(null);
+    try {
+      setFeito(await resgatar(b.id));
+      recarregarSaldo();
+    } catch (e) {
+      setErro(e instanceof ErroApi && e.status === 409 ? "Não deu para resgatar: saldo ou estoque insuficiente. Atualize a página e tente de novo." : (e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
   }
 
-  const saldoInsuficiente = saldo < beneficio.preco;
-  const esgotado = beneficio.quantidade === 0;
+  const voltar = (
+    <nav aria-label="Caminho" className="linha texto-sm texto-suave" style={{ gap: 8 }}>
+      <Link to={caminhos.catalogo} className="linha" style={{ gap: 6, minHeight: 44 }}><Icone nome="voltar" tamanho={16} />Catálogo</Link>
+      {b && <><span aria-hidden="true">/</span><span>{b.nome}</span></>}
+    </nav>
+  );
+
+  if (beneficio.carregando) return <>{voltar}<Carregando /></>;
+  if (beneficio.erro || !b) return <>{voltar}<ErroCarga erro={beneficio.erro ?? new Error("Benefício não encontrado.")} /></>;
+
+  const est = situacaoEstoque(b);
+  const falta = saldo ? b.precoWc - saldo.disponivel : 0;
+  const ciclos = Math.ceil(falta / CICLO_MEDIO_WC);
 
   return (
-    <section className="resgatar-page">
-      <Link to="/catalogo" className="voltar-catalogo">
-        ← Voltar ao catálogo
-      </Link>
+    <>
+      {voltar}
+      <div className="dividir">
+        <Cartao className="dividir__principal pilha">
+          <div className="resgatar__imagem" aria-hidden="true"><Icone nome="ingresso" tamanho={56} /></div>
+          <div className="linha">
+            <h1 style={{ fontSize: "var(--titulo-lg)" }}>{b.nome}</h1>
+            {est.poucas && <Selo tom="alerta">{b.quantidadeRestante} restantes</Selo>}
+            {est.esgotado && <Selo tom="erro">Esgotado</Selo>}
+          </div>
+          {b.descricao && <p className="texto-suave">{b.descricao}</p>}
+          <div className="grade" style={gradeMin(180)}>
+            <div className="fato"><span className="texto-xs texto-suave">Validade</span><b>{b.validadeDias} dias após o resgate</b></div>
+            <div className="fato"><span className="texto-xs texto-suave">Limite</span><b>{b.limitePorAlunoMes ? `${b.limitePorAlunoMes} por mês` : "Sem limite"}</b></div>
+            <div className="fato"><span className="texto-xs texto-suave">Quem confirma</span><b>{nomeConfirmador[b.confirmadorTipo]}</b></div>
+          </div>
+        </Cartao>
 
-      <header className="resgatar-header">
-        <span>WYDENCOIN / RESGATE</span>
-        <h1>Confirmar resgate</h1>
-        <p>Confira os detalhes antes de trocar suas moedas.</p>
-      </header>
-
-      {confirmado ? (
-        <div className="resgate-sucesso">
-          <span>✓</span>
-          <h2>Resgate realizado!</h2>
-          <p>Seu pedido de resgate foi registrado neste protótipo.</p>
-          <p>O saldo demonstrativo restante seria de <strong>{saldoRestante} WC</strong>.</p>
-          <Link to="/resgates">Ver meus resgates</Link>
-        </div>
-      ) : (
-        <div className="resgate-layout">
-          <article className="resgate-produto">
-            <div className="resgate-visual">
-              <span>{beneficio.icone}</span>
-            </div>
-
-            <div className="resgate-detalhes">
-              <span className="resgate-categoria">BENEFÍCIO SELECIONADO</span>
-              <h2>{beneficio.nome}</h2>
-              <p>{beneficio.descricao}</p>
-
-              <div className="resgate-informacao">
-                <span>Validade / utilização</span>
-                <strong>{beneficio.validade}</strong>
+        <Cartao como="aside" className="dividir__lateral pilha" aria-live="polite">
+          {feito ? (
+            <>
+              <span className="icone-caixa" style={{ width: 52, height: 52, borderRadius: "50%", color: "var(--cor-sucesso)" }}><Icone nome="ok" tamanho={30} /></span>
+              <h2>Resgate feito!</h2>
+              <p className="texto-sm texto-suave">Seu voucher está em Meus resgates. Use até {formatarData(feito.expiraEm)}.</p>
+              <div className="codigo-voucher"><span className="texto-xs texto-suave">Código do voucher</span><b>{feito.codigoVoucher}</b></div>
+              <BotaoLink para={caminhos.resgates} bloco>Ver em Meus resgates</BotaoLink>
+            </>
+          ) : falta > 0 ? (
+            <>
+              <span className="icone-caixa icone-caixa--erro"><Icone nome="alerta" tamanho={22} /></span>
+              <h2>Ainda não dá para resgatar</h2>
+              <p className="texto-sm texto-suave">
+                Custa {formatarWc(b.precoWc)} e você tem {formatarWc(saldo!.disponivel)}. Faltam <b style={{ color: "var(--cor-tinta)" }}>{formatarWc(falta)}</b>
+                {ciclos > 0 && `, cerca de ${ciclos} ${ciclos === 1 ? "ciclo" : "ciclos"} com presença em dia`}.
+              </p>
+              <BotaoLink para={caminhos.comoGanhar} variante="secundario" bloco>Ver como ganhar</BotaoLink>
+            </>
+          ) : est.esgotado ? (
+            <Aviso tom="alerta">Este benefício está esgotado no momento.</Aviso>
+          ) : (
+            <>
+              <h2>Resumo do resgate</h2>
+              <div>
+                <div className="linha-par"><span>Seu saldo</span><span>{saldo ? formatarWc(saldo.disponivel) : "…"}</span></div>
+                <div className="linha-par"><span>Este benefício</span><span className="texto-erro">{formatarWc(-b.precoWc)}</span></div>
+                <div className="linha-par"><span>Saldo depois do resgate</span><span className="forte">{saldo ? formatarWc(saldo.disponivel - b.precoWc) : "…"}</span></div>
               </div>
-
-              <div className="resgate-informacao">
-                <span>Disponibilidade</span>
-                <strong>
-                  {beneficio.quantidade > 0
-                    ? `${beneficio.quantidade} unidades disponíveis`
-                    : "Esgotado"}
-                </strong>
-              </div>
-            </div>
-          </article>
-
-          <aside className="resgate-resumo">
-            <h2>Resumo do resgate</h2>
-
-            <div className="resumo-linha">
-              <span>Seu saldo atual</span>
-              <strong>{saldo} WC</strong>
-            </div>
-
-            <div className="resumo-linha">
-              <span>Custo do benefício</span>
-              <strong className="custo-resgate">−{beneficio.preco} WC</strong>
-            </div>
-
-            <div className="resumo-total">
-              <span>Saldo após o resgate</span>
-              <strong>{saldoRestante} WC</strong>
-            </div>
-
-            {saldoInsuficiente && (
-              <div className="resgate-alerta">
-                Você não possui moedas suficientes para esse benefício.
-              </div>
-            )}
-
-            {esgotado && (
-              <div className="resgate-alerta">
-                Esse benefício está esgotado no momento.
-              </div>
-            )}
-
-            <button
-              className="confirmar-resgate"
-              disabled={saldoInsuficiente || esgotado}
-              onClick={() => setConfirmado(true)}
-            >
-              Confirmar resgate
-            </button>
-
-            <p className="resgate-aviso">
-              Ao confirmar, você autoriza a utilização das moedas indicadas.
-            </p>
-          </aside>
-        </div>
-      )}
-    </section>
+              <label className="caixa-marcar">
+                <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+                Entendi que o voucher vale por {b.validadeDias} dias e que posso cancelar enquanto ele não for usado.
+              </label>
+              {erro && <Aviso tom="erro">{erro}</Aviso>}
+              <Botao bloco onClick={confirmar} disabled={!aceite || enviando || !saldo}>{enviando ? "Resgatando…" : "Confirmar resgate"}</Botao>
+              <BotaoLink para={caminhos.catalogo} variante="secundario" bloco>Voltar ao catálogo</BotaoLink>
+            </>
+          )}
+        </Cartao>
+      </div>
+    </>
   );
 }

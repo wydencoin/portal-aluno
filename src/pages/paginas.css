@@ -1,0 +1,86 @@
+/* Estilos específicos das telas do aluno. */
+
+/* Login */
+.login {
+  min-height: 100vh;
+  background: var(--cor-primaria-escura);
+  padding: 48px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login__grade { width: 100%; max-width: 980px; display: flex; flex-wrap: wrap; gap: var(--esp-8); align-items: center; }
+.login__apresentacao { flex: 1 1 340px; color: #fff; display: flex; flex-direction: column; gap: 18px; }
+.login__apresentacao h1 { color: #fff; font-size: 40px; line-height: 1.15; }
+.login__apresentacao p { color: #cfe2db; font-size: var(--texto-lg); line-height: 1.55; }
+.login__marca { display: inline-flex; align-items: center; gap: 12px; font-family: var(--fonte-titulo); font-size: var(--titulo-xl); font-weight: 700; }
+.login__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; color: #e4efeb; }
+.login__lista li { display: flex; align-items: center; gap: 10px; }
+.login__cartao { flex: 1 1 340px; background: var(--cor-superficie); border-radius: var(--raio-xl); padding: var(--esp-8); }
+.login__cartao h2 { font-size: var(--titulo-lg); }
+@media (max-width: 480px) {
+  .login { padding: 32px 16px; }
+  .login__apresentacao h1 { font-size: 30px; }
+  .login__cartao { padding: var(--esp-6); }
+}
+
+/* Início */
+.saldo-destaque {
+  background: var(--cor-primaria);
+  color: #fff;
+  border-radius: 16px;
+  padding: var(--esp-6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.saldo-destaque__rotulo { font-size: var(--texto-md); color: #cfe2db; font-weight: 500; }
+.saldo-destaque__valor { display: flex; align-items: center; gap: 10px; font-size: var(--texto-lg); font-weight: 600; }
+.saldo-destaque__valor b { font-family: var(--fonte-titulo); font-size: 40px; line-height: 1; }
+.atalho { display: flex; align-items: center; gap: 14px; min-height: 76px; text-decoration: none; color: var(--cor-tinta); font-weight: 400; }
+.atalho:hover { border-color: var(--cor-primaria); }
+.atalho__texto { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
+.item-resgatavel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  min-height: var(--alvo-toque);
+  padding: 12px 0;
+  border-top: 1px solid var(--cor-linha);
+  color: var(--cor-tinta);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* Como ganhar */
+.passos { list-style: none; margin: 0; padding: 0; }
+.passo { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-4); border-radius: var(--raio-md); background: var(--cor-fundo); }
+.passo__numero {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--texto-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.regra-linha { padding: 12px 0; border-top: 1px solid var(--cor-linha); flex-wrap: nowrap; }
+
+/* Resgatar */
+.resgatar__imagem {
+  height: 160px;
+  border-radius: var(--raio-md);
+  background: var(--cor-primaria-clara);
+  color: var(--cor-primaria);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fato { background: var(--cor-fundo); border-radius: var(--raio-md); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.codigo-voucher { border: 2px dashed var(--cor-primaria); border-radius: var(--raio-md); padding: 14px; text-align: center; display: flex; flex-direction: column; }
+.codigo-voucher b { font-family: var(--fonte-titulo); font-size: var(--titulo-lg); letter-spacing: 0.12em; }

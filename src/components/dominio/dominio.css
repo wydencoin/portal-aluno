@@ -1,0 +1,32 @@
+/* Componentes do domínio do aluno: benefício, movimento do extrato e voucher. */
+.beneficio { display: flex; flex-direction: column; gap: 14px; }
+.beneficio__imagem {
+  height: 96px;
+  border-radius: var(--raio);
+  background: var(--cor-primaria-clara);
+  color: var(--cor-primaria);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.beneficio__nome { font-size: var(--texto-lg); }
+.beneficio__detalhes { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+.beneficio__detalhes span { display: inline-flex; align-items: center; gap: 6px; }
+.beneficio__acao { margin-top: auto; }
+
+.movimento { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--cor-linha); }
+.movimento--compacto { flex-wrap: nowrap; padding: 14px 0; border-bottom: 0; border-top: 1px solid var(--cor-linha); }
+.movimento__texto { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.movimento--compacto .movimento__texto { flex-basis: auto; gap: 2px; }
+.movimento__titulo { font-weight: 600; }
+.movimento--compacto .movimento__titulo { font-weight: 500; }
+.movimento__registro { display: inline-flex; align-items: center; gap: 6px; font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+.movimento__valor { font-weight: 700; font-size: var(--texto-lg); white-space: nowrap; }
+.movimento--compacto .movimento__valor { font-size: var(--texto-base); }
+
+.voucher { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.voucher__qr { padding: 10px; border: 1px solid var(--cor-linha); border-radius: var(--raio-md); background: #fff; line-height: 0; }
+.voucher__info { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.voucher__info h2 { font-size: 19px; }
+.voucher__codigo { font-family: var(--fonte-titulo); font-size: var(--titulo-lg); font-weight: 700; letter-spacing: 0.12em; }
+.voucher__prazo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--texto-md); color: var(--cor-moeda-escura); font-weight: 600; }
