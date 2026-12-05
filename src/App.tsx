@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import "./App.css";
 
@@ -13,8 +12,14 @@ import {
 } from "react-router-dom";
 
 import {
-  Menu, X, House, Receipt, Sparkles,
-  ShoppingBag, Ticket, UserRound
+  Menu,
+  X,
+  House,
+  Receipt,
+  Sparkles,
+  ShoppingBag,
+  Ticket,
+  UserRound
 } from "lucide-react";
 
 import Login from "./pages/Login";
@@ -34,14 +39,12 @@ function ConteudoApp() {
     sessionStorage.getItem("wydencoin_auth") === "true"
   );
 
-  const [menuAberto, setMenuAberto] = useState(true);
+  const [menuAberto, setMenuAberto] = useState(false);
 
   function entrar(manterConectado: boolean) {
-    // Limpa qualquer sessão anterior
     localStorage.removeItem("wydencoin_auth");
     sessionStorage.removeItem("wydencoin_auth");
 
-    // Salva conforme a escolha do estudante
     if (manterConectado) {
       localStorage.setItem("wydencoin_auth", "true");
     } else {
@@ -49,6 +52,7 @@ function ConteudoApp() {
     }
 
     setAutenticado(true);
+    setMenuAberto(false);
     navigate("/", { replace: true });
   }
 
@@ -57,7 +61,7 @@ function ConteudoApp() {
     sessionStorage.removeItem("wydencoin_auth");
 
     setAutenticado(false);
-    setMenuAberto(true);
+    setMenuAberto(false);
 
     navigate("/login", { replace: true });
   }
@@ -72,18 +76,20 @@ function ConteudoApp() {
 
   return (
     <div className="app portal">
-
       <header className="topbar">
         <div className="topbar-esquerda">
           <button
             className="menu-toggle"
             onClick={() => setMenuAberto(!menuAberto)}
-            aria-label="Abrir ou fechar menu"
+            aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={menuAberto}
           >
             {menuAberto ? <X size={22} /> : <Menu size={22} />}
           </button>
 
-          <Link to="/" className="marca">WydenCoin</Link>
+          <Link to="/" className="marca">
+            WydenCoin
+          </Link>
         </div>
 
         <div className="topbar-direita">
@@ -97,40 +103,47 @@ function ConteudoApp() {
       </header>
 
       <div className="portal-layout">
-
         <aside className={`sidebar ${menuAberto ? "aberto" : "fechado"}`}>
           <div className="sidebar-titulo">MENU PRINCIPAL</div>
 
           <nav className="sidebar-links">
             <NavLink to="/" end>
-              <House size={19} /> Início
+              <House size={19} />
+              Início
             </NavLink>
 
             <NavLink to="/extrato">
-              <Receipt size={19} /> Extrato
+              <Receipt size={19} />
+              Extrato
             </NavLink>
 
             <NavLink to="/como-ganhar">
-              <Sparkles size={19} /> Como ganhar
+              <Sparkles size={19} />
+              Como ganhar
             </NavLink>
 
             <NavLink to="/catalogo">
-              <ShoppingBag size={19} /> Catálogo
+              <ShoppingBag size={19} />
+              Catálogo
             </NavLink>
 
             <NavLink to="/resgates">
-              <Ticket size={19} /> Meus resgates
+              <Ticket size={19} />
+              Meus resgates
             </NavLink>
 
             <NavLink to="/perfil">
-              <UserRound size={19} /> Meu perfil
+              <UserRound size={19} />
+              Meu perfil
             </NavLink>
           </nav>
 
           <div className="sidebar-rodape">
             <button onClick={sair}>
-              <X size={17} /> Sair da conta
+              <X size={17} />
+              Sair da conta
             </button>
+
             <span>WydenCoin © 2026</span>
           </div>
         </aside>
@@ -147,7 +160,6 @@ function ConteudoApp() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
-
       </div>
     </div>
   );
